@@ -15,8 +15,9 @@ static L1Line *sa2_access(Cache *cache, uint32_t address)
     uint32_t block_number = address / BLOCK_SIZE;
     uint32_t set = block_number % NUM_SETS;
     uint32_t tag = block_number / NUM_SETS;
-    L1Line *ways = &cache->l1[2 * set];   // ways[0] e ways[1]
+    L1Line *ways = &cache->l1[2 * set];   //ways[0] e ways[1]
 
+    //Look up in both ways
     for (int w = 0; w < 2; w++) {
         if (ways[w].valid && ways[w].tag == tag) {
             stats_record(EVENT_L1_HIT);
