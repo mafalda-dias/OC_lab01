@@ -1,15 +1,24 @@
 Use N = 8. Copy both whole-program counters at exit.
 Program               Forwarding     Instructions     Cycles
-baseline               off
-baseline               on
-reordered              on
-optimised              on
-GCC -O0                on
-GCC -O2                on
-GCC -O3                on
-challenge              on
+baseline               off            79               159
+baseline               on             79               111
+reordered              on             79               103
+optimised              on             54               66
+GCC -O0                on             198              300
+GCC -O2                on             73               97
+GCC -O3                on             73               97
+challenge              on             52               64
 
 Q1. Forwarding experiment (1 mark):
+Only Cycles changes (159 -> 111). Both runs execute the same program, so both
+retire 79 instructions. Without forwarding, an instruction that needs a result
+waits in ID until the producer reaches WB. In each iteration mul waits for
+lw t1, add waits for mul, and bne waits for addi a2: 2 stalls each, 6 x 8 = 48
+stalls. main adds 8 more (two la pairs before the call; la and sw after it),
+56 in total. With forwarding, results go straight to EX and only the load-use
+stall lw t1 -> mul remains (memory data is ready one cycle later than an ALU
+result): 1 per iteration, 8 in total. 56 - 8 = 48 = 159 - 111. The 2-cycle
+penalty of each taken branch or jump is the same in both runs.
 
 Q2. Reordering experiment (1 mark):
 
