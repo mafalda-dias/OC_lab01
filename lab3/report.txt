@@ -1,0 +1,22 @@
+Use N = 8. Copy both whole-program counters at exit.
+Program               Forwarding     Instructions     Cycles
+baseline               off
+baseline               on
+reordered              on
+optimised              on
+GCC -O0                on
+GCC -O2                on
+GCC -O3                on
+challenge              on
+
+Q1. Forwarding experiment (1 mark):
+
+Q2. Reordering experiment (1 mark):
+
+Q3. Unroll factor and remainder (1 mark):
+
+Q4a. Explain the three GCC levels using your assembly and measurements (1 mark).
+Source consulted (link):
+
+Q4b. Compare your experiment with its starting version and the fastest GCC run (1 mark).
+Starting file for challenge.s:
