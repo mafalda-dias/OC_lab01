@@ -21,6 +21,22 @@ result): 1 per iteration, 8 in total. 56 - 8 = 48 = 159 - 111. The 2-cycle
 penalty of each taken branch or jump is the same in both runs.
 
 Q2. Reordering experiment (1 mark):
+The instruction moved was "addi a2,a2,-1", it went from being in line 26 just before
+"bne a2,zero,loop", to being in line 22 between "lw t1,0(a1)" and "mul t0,t0,t1".
+The new position is valid since it doesn't change any data dependency:
+    - addi a2 reads and writes only a2. In contrast, the four instructions it moved
+    past (mul, add, addi a0, addi a1) neither read nor write a2 and use only t0, t1,
+    a3, a0 and a1. So none of them can see a wrong value and addi still reads the
+    same counter value as before.
+    - addi is still inside the loop and before bne, so it runs exactly once per
+    iteration and bne tests the same a2. The loop still runs N times and the score
+    is unchanged (a0 = -2).
+What's the effects this change has on the counters?:
+    - Cycles: Went from 111 to 103. In the baseline, mul stalled 1 cycle per iteration
+    waiting for lw t1, whose data is only ready at the end of MEM. addi now fills
+    that slot, saving 1 x 8 = 8 cycles.
+    - Instructions: 79 -> 79. The same instructions run the same number of
+    times (a stall is a lost cycle, not an instruction).
 
 Q3. Unroll factor and remainder (1 mark):
 
