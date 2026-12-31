@@ -7,18 +7,18 @@ optimised              on             54               66
 GCC -O0                on             198              300
 GCC -O2                on             73               97
 GCC -O3                on             73               97
-challenge              on             52               64
+challenge              on             57               69
 
 Q1. Forwarding experiment (1 mark):
-Only Cycles changes (159 -> 111). Both runs execute the same program, so both
-retire 79 instructions. Without forwarding, an instruction that needs a result
-waits in ID until the producer reaches WB. In each iteration mul waits for
-lw t1, add waits for mul, and bne waits for addi a2: 2 stalls each, 6 x 8 = 48
-stalls. main adds 8 more (two la pairs before the call; la and sw after it),
-56 in total. With forwarding, results go straight to EX and only the load-use
-stall lw t1 -> mul remains (memory data is ready one cycle later than an ALU
-result): 1 per iteration, 8 in total. 56 - 8 = 48 = 159 - 111. The 2-cycle
-penalty of each taken branch or jump is the same in both runs.
+Only Cycles changes (159 -> 111). The program is the same, so both runs
+execute 79 instructions. Without forwarding, an instruction that needs a
+result waits in ID until the instruction that produces it reaches WB. In each
+iteration, mul waits for lw t1, add waits for mul, and bne waits for addi a2.
+Each one costs 2 stalls, so there are 56 stalls (48 in the loop and 8 in
+main). With forwarding, results go straight to EX, so most stalls disappear.
+Only the load-use stall between lw t1 and mul remains (1 per iteration, 8 in
+total), because the loaded value is only ready after MEM. Forwarding removes
+56 - 8 = 48 stalls, which is the 48-cycle difference.
 
 Q2. Reordering experiment (1 mark):
 The instruction moved was "addi a2,a2,-1", it went from being in line 26 just before
@@ -41,7 +41,32 @@ What's the effects this change has on the counters?:
 Q3. Unroll factor and remainder (1 mark):
 
 Q4a. Explain the three GCC levels using your assembly and measurements (1 mark).
-Source consulted (link):
+Source consulted (link): https://gcc.gnu.org/onlinedocs/gcc/Optimize-Options.html
+
+-O0 does almost no optimisation, so the code is easy to debug but slow. In the
+assembly, q, k, n, i and sum are kept in memory (the stack) and loaded again
+every time, e.g. lw a5,-24(s0) loads i. Each iteration has 21 instructions, 12
+of them memory accesses. Result: 198 instructions and 300 cycles.
+-O2 turns on most optimisations. The variables stay in registers, i disappears
+(the loop moves the pointers and stops at an end address: bne a2,a5,.L3), and
+the two pointer addi are placed between the loads and mul, which avoids the
+load-use stall. Each iteration has only 7 instructions. Result: 73 instructions
+and 97 cycles.
+-O3 adds more aggressive loop optimisations to -O2, but none of them helps this
+loop, so the assembly is identical to -O2 and the result is the same: 73
+instructions and 97 cycles. There is still one mul per iteration, because -O3
+does not turn on general loop unrolling (-funroll-loops).
+
 
 Q4b. Compare your experiment with its starting version and the fastest GCC run (1 mark).
-Starting file for challenge.s:
+Starting file for challenge.s: GCC -O3
+
+Change: the GCC loop was unrolled by 8. The new loop (.L5) does 8 products per
+iteration, and the original loop (.L3) does the N % 8 products that are left.
+The pointer updates and the branch now run once per 8 products instead of once
+per product.
+Results at N = 8: challenge takes 57 instructions and 69 cycles. GCC -O3 takes
+73 instructions and 97 cycles. The starting version is also the fastest GCC
+version (-O2 gives the same code), so challenge beats both by 28 cycles (about
+29% fewer). For N = 1 to 7 it is slower than GCC, because the new loop does not
+run and its setup is wasted.
